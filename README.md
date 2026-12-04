@@ -70,6 +70,23 @@ Apache License 2.0 — see [LICENSE](LICENSE). Copyright iyulab.
 The data each kit downloads stays under the terms of its source (City of Chicago Data Portal, OSHA, NIST NVD, Mozilla
 Bugzilla); this repository contains code and text only.
 
+### Notices from the data sources
+
+The City of Chicago asks that this disclaimer appear where an application using its data can be downloaded:
+
+> This site provides applications using data that has been modified for use from its original source,
+> www.cityofchicago.org, the official website of the City of Chicago. The City of Chicago makes no claims as to the
+> content, accuracy, timeliness, or completeness of any of the data provided at this site. The data provided at this site
+> is subject to change at any time. It is understood that the data provided at this site is being used at one’s own
+> risk.
+
+NVD asks services that use its API to display this notice:
+
+> This product uses data from the NVD API but is not endorsed or certified by the NVD.
+
+The NVD numbers in [`abstention-claim/`](abstention-claim/) are computed by the authors from data received through the
+NVD API; they are not NVD figures.
+
 ## Data sources, request pacing and pseudonyms
 
 What the kits do when they touch the sources (a factual description, not legal advice; read each source's terms before

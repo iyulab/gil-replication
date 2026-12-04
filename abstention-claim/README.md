@@ -161,11 +161,12 @@ stderr. Time on a 30-core Apple-silicon Mac with 96 GB: 1 min 5 s (NVD), 1 min 1
 ## Results to compare against
 
 Produced from the data of the snapshots described above (NVD pages fetched 2026-10-25; Bugzilla bug lists fetched
-2026-10-04 and histories 2026-10-23) with the commands above and `iyulab-gil` 0.10.0. The NVD run is repeatable to the
-last printed digit from a fresh download (checked 2026-11-06: 3.514117 [2.008565, 6.148179]); the Bugzilla runs are
-not (see the note above on how the data moves; a download on 2026-11-06 printed 1.67 against 0.23). For Bugzilla
-"reproduced" therefore means: the ratio is above 1 with the intake queue set aside and below 1 with it kept, and the
-printed pair is within 0.05 of 1.70 and 0.22.
+2026-10-04 and histories 2026-10-23) with the commands above and `iyulab-gil` 0.10.0. The NVD numbers are computed by
+the authors from data received through the NVD API (this product uses data from the NVD API but is not endorsed or
+certified by the NVD). The NVD run is repeatable to the last printed digit from a fresh download (checked 2026-11-06:
+3.514117 [2.008565, 6.148179]); the Bugzilla runs are not (see the note above on how the data moves; a download on
+2026-11-06 printed 1.67 against 0.23). For Bugzilla "reproduced" therefore means: the ratio is above 1 with the intake
+queue set aside and below 1 with it kept, and the printed pair is within 0.05 of 1.70 and 0.22.
 
 | | NVD, first CWE | Bugzilla, first component (intake queue set aside) | Bugzilla (intake queue kept) |
 | --- | ---: | ---: | ---: |
