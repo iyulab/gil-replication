@@ -102,8 +102,8 @@ you run a download):
 The scripts do not set a `User-Agent`, so Python's default is sent. They keep no cache beyond skipping files already
 downloaded and resuming an interrupted history download.
 
-Account and business names are replaced by the first 12 hex digits of a SHA-256 hash (Bugzilla reporters, Chicago
-`license_`, OSHA `Employer`). The hash has **no salt and no key**, so it is a pseudonym, not anonymisation: anyone who
-can guess an input can recompute its value. The scripts never write a reporter's name or address to disk and the
-Bugzilla history step does not keep the author of a change. The hash values exist only on the machine that runs a
+Business names and licence numbers are replaced by the first 12 hex digits of a SHA-256 hash (Chicago `license_`, OSHA
+`Employer`). The hash has **no salt and no key**, so it is a pseudonym, not anonymisation: anyone who
+can guess an input can recompute its value. The Bugzilla scripts do not ask for the reporter of a bug and do not keep the
+author of a change; bug numbers and titles are kept, and a bug number leads to the public page of the bug. The hash values exist only on the machine that runs a
 download or a build; they are not part of this repository.

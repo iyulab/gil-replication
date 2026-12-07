@@ -26,8 +26,8 @@ Bugzilla world (writes stream.jsonl.gz, build.json)
     A record is a bug. Its decision is the component the bug had when it was first filed (the `removed` value of its
     first component change, else its current component); its observed fields are rewound to the same moment (first
     `removed` value of each field). Bugs whose first component is Untriaged, General or Other are left out.
-    `moved` says the bug's component at the end of the history differs from the first one. A component to which one
-    reporter filed 90% or more of at least 100 bugs is an intake queue, not a decision, and is left out unless
+    `moved` says the bug's component at the end of the history differs from the first one. The component
+    web-platform-tests, to which one account files the bugs, is an intake queue, not a decision, and is left out unless
     --keep-intake is given. Order: creation time, then bug id.
     --as-of rewinds the component and product of every bug to that time (using the history), so that `moved` counts
     only moves up to then and bugs that were not in an included product (or were in a triage component) then are
@@ -41,7 +41,7 @@ import gzip
 import io
 import json
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 
@@ -169,8 +169,7 @@ def build_nvd(raw: Path, out: Path, cutoff: str | None) -> None:
 
 UNTRIAGED = {"Untriaged", "General", "Other"}
 BZ_OBSERVED = ("product", "summary", "platform", "op_sys", "severity", "type", "keywords")
-INTAKE_MIN_BUGS = 100
-INTAKE_SHARE = 0.9
+INTAKE = {"web-platform-tests"}
 
 
 def first_value(history: list[list[str]], field: str, current: str) -> str:
@@ -244,7 +243,6 @@ def build_bugzilla(raw: Path, out: Path, as_of: str | None, keep_intake: bool) -
                 context.append([name, value])
         records.append(
             {
-                "owner": b["owner"],
                 "context": context,
                 "targets": {"component0": first},
                 "bug": b["id"],
@@ -255,16 +253,9 @@ def build_bugzilla(raw: Path, out: Path, as_of: str | None, keep_intake: bool) -
         )
     intake: list[str] = []
     if not keep_intake:
-        by_component: dict[str, Counter] = defaultdict(Counter)
-        for r in records:
-            by_component[r["targets"]["component0"]][r["owner"]] += 1
-        intake = sorted(
-            c
-            for c, owners in by_component.items()
-            if sum(owners.values()) >= INTAKE_MIN_BUGS and owners.most_common(1)[0][1] / sum(owners.values()) >= INTAKE_SHARE
-        )
-        records = [r for r in records if r["targets"]["component0"] not in set(intake)]
-    rows = [{"id": i, **{k: v for k, v in r.items() if k != "owner"}} for i, r in enumerate(records, 1)]
+        intake = sorted(INTAKE & {r["targets"]["component0"] for r in records})
+        records = [r for r in records if r["targets"]["component0"] not in INTAKE]
+    rows = [{"id": i, **r} for i, r in enumerate(records, 1)]
     write_stream(rows, out / "stream.jsonl.gz")
     summary = {
         "documents": len(rows),

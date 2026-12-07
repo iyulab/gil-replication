@@ -9,8 +9,8 @@ Standard library only. Source: the public Bugzilla REST API, https://bugzilla.mo
 
 Stage 1 (bugs): for each product, every bug created after 2025-01-01 and before 2026-10-01 (as the API reads those two
 dates), 1,000 per request, ordered by bug id. Saved as <out>/bugs-<product>.jsonl, one slim JSON object per bug:
-id, creation_time, product, component, summary, platform, op_sys, severity, type, keywords, and `owner`, the first 12
-hex digits of the SHA-256 of the reporter's account name. The account name itself is never written to disk.
+id, creation_time, product, component, summary, platform, op_sys, severity, type, keywords. The reporter is not asked for,
+and only these fields are written, whatever else the API answers with.
 
 Stage 2 (history): for every bug whose component now is not Untriaged, General or Other, the history of the fields
 product, component, summary, platform, op_sys, severity, type and keywords, 100 bugs per request
@@ -24,7 +24,6 @@ The script sleeps 1 second after every request and retries a failed request with
 from __future__ import annotations
 
 import argparse
-import hashlib
 import http.client
 import json
 import sys
@@ -46,7 +45,7 @@ PRODUCTS = [
     "WebExtensions",
 ]
 SINCE, UNTIL = "2025-01-01", "2026-10-01"
-FIELDS = "id,creation_time,product,component,summary,platform,op_sys,severity,type,keywords,creator"
+FIELDS = ("component", "creation_time", "id", "keywords", "op_sys", "platform", "product", "severity", "summary", "type")
 HISTORY_FIELDS = {"product", "component", "summary", "platform", "op_sys", "severity", "type", "keywords"}
 UNTRIAGED = {"Untriaged", "General", "Other"}
 PAGE = 1000
@@ -82,10 +81,6 @@ def count(product: str) -> int:
     return call("bug", window(product) + [("include_fields", "id"), ("count_only", "1")])["bug_count"]
 
 
-def pseudonym(account: str) -> str:
-    return hashlib.sha256(account.encode("utf-8")).hexdigest()[:12]
-
-
 def fetch_bugs(out: Path, product: str, limit: int | None) -> None:
     path = out / f"bugs-{product}.jsonl"
     if path.exists():
@@ -97,11 +92,9 @@ def fetch_bugs(out: Path, product: str, limit: int | None) -> None:
         offset = 0
         while limit is None or n < limit:
             size = PAGE if limit is None else min(PAGE, limit - n)
-            bugs = call("bug", window(product) + [("include_fields", FIELDS), ("order", "bug_id"), ("limit", str(size)), ("offset", str(offset))])["bugs"]
+            bugs = call("bug", window(product) + [("include_fields", ",".join(FIELDS)), ("order", "bug_id"), ("limit", str(size)), ("offset", str(offset))])["bugs"]
             for bug in bugs:
-                bug["owner"] = pseudonym(bug.pop("creator", ""))
-                bug.pop("creator_detail", None)  # the API adds the reporter's name and address; keep neither
-                f.write(json.dumps({k: bug.get(k) for k in sorted(bug)}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({k: bug.get(k) for k in FIELDS}, ensure_ascii=False) + "\n")
             n += len(bugs)
             offset += len(bugs)
             print(f"  {product}: {n}", flush=True)

@@ -101,8 +101,10 @@ uv run --no-project python fetch_bugzilla.py --out bz-raw              # the ful
 uv run --no-project python fetch_bugzilla.py --out bz-raw --products "Firefox Build System,WebExtensions"   # a slice
 ```
 
-The script never writes a reporter's name or address to disk: the reporter becomes the first 12 hex digits of a SHA-256
-hash, used only for the rule that sets aside intake queues (see below).
+The script does not ask for the reporter and writes only the fields it names, so neither an account nor a hash of one is
+on disk. Versions of this kit before this change stored the first 12 hex digits of a SHA-256 hash of the account as
+`owner`; a bug number leads to the public page of the bug, so delete the files such a version downloaded, or their `owner`
+field, if you no longer need them. `build_world.py` does not read the field.
 
 **Cost, measured 2026-11-01.** Counts: 95,375 bugs in the eight products. Stage 1 (bug list) is 100 requests of 1,000
 bugs: run in full (`--bugs-only`), 391 s, 32 MB. Stage 2 (histories) needs 90,740 bugs (those not in a triage
@@ -190,9 +192,10 @@ kinds, which the ratio uses, contain 2,246 corrected CVEs and 1,309 answered CVE
 * **The Bugzilla ratio reverses if the intake queue is kept.** In the first Bugzilla run the ratio was 0.22: answered
   bugs were moved *more* often. The cause is one component, `web-platform-tests`, to which a single account filed all
   of its 8,120 bugs; every one of them was moved later, and keeping them raises the number of answered bugs from 15,213
-  to 23,554 (their texts are alike, so the keeper answers them). The rule that sets such components aside (at least 100 bugs, at least 90% from one
-  reporter) was written **after** this first result was seen; it catches only that component, and it does not use
-  whether bugs were moved. Judge the 1.70 with that in mind. Other components with systematic moves remain (for
+  to 23,554 (their texts are alike, so the keeper answers them). The rule that set such components aside (at least 100 bugs, at least 90% from one
+  reporter) was written **after** this first result was seen; it caught only that component, and it did not use
+  whether bugs were moved. `build_world.py` now names the component instead of applying the rule, so that no reporter has
+  to be downloaded; a component that became an intake queue later would not be caught. Judge the 1.70 with that in mind. Other components with systematic moves remain (for
   example `Security`, 998 bugs of which 82% were moved) and were not controlled.
 * **The interval for NVD is wide and rests on 12 corrections.** Only 1,309 of 86,203 counted CVEs were answered (1.5%),
   and 12 of those were corrected later. A year or a stratum can move the point estimate; a fair summary is "the lower end
