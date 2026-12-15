@@ -125,8 +125,9 @@ bucket of each arm below (N: 356 answered, precision 0.975; C: 655 answered, pre
 than the data behind the tables the answered counts move by a record or two (357 and 656 on 2026-11-06) and the precisions
 stay; see "Portal data keeps changing" under Caveats. The portal moves, so for Chicago "reproduced" means: the same
 pattern (arm C promises about 0.94 and is right on about 0.44; arm N keeps its promise), every printed count within
-0.5 % of the table below and every printed rate within 0.002. The OSHA run is fixed by the file's SHA-256 and prints the
-table to the last digit.
+0.5 % of the table below and every printed rate within 0.002. The share answered by the frozen CalibRoute policy (`neighbors.py`) on Chicago
+moves more: up to 0.004 on a download made on 2026-12-07, with the same precision. The OSHA run is fixed by the file's
+SHA-256 and prints the table to the last digit.
 
 Time: the first choice of arm C replays every pre-revision record and dominates. In the runs behind the tables below
 the choices took about 10.5 minutes in total for the Chicago run and about 3.7 minutes for the OSHA run, on a 30-core
@@ -366,7 +367,9 @@ repeat is the table above.
 
 * **The thirteen streams without a revision are not replayed here.** The kit has no builder for them. The only
   evidence of "no alarm without a revision" the kit produces is the part of the two streams before the revision (83,245
-  and 85,842 records after the first 5,000, 0 alarms); that is two streams, not thirteen. The package README states that on thirteen public
+  and 85,842 records after the first 5,000, 0 alarms); that is two streams, not thirteen. The
+  thirteen are not equally informative either: on ten of them the keeper gave 1,880 to 35,606 answers, on the other three
+  572, 186 and 0, and a stream with no answers cannot raise an alarm. The package README states that on thirteen public
   streams with no revision the monitor never fired, and that on public device recalls with no revision it said so once,
   on a nine-day run of recalls from one firm that the memory answered wrongly. Both sentences were checked against the
   package README text only, not by replaying those streams.
@@ -493,5 +496,5 @@ changing the default (their output matched the earlier runs of the same cells re
   revision and only the threshold is refitted on the last 30% of the settled records after it, at the points where `R-CR`
   refits. On both worlds, in all five seeds, it answered nothing in any range of records after the revision.
 
-**Still not replayed here:** the thirteen streams without a revision, the three further streams, and the comparison with a
+**Still not replayed here:** the thirteen streams without a revision, the further streams, and the comparison with a
 rule that pools all bands (21 false alarms in the earlier note). They need builders and scripts this kit does not have.
