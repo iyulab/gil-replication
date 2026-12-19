@@ -393,6 +393,14 @@ repeat is the table above.
   records with such a reordering.
 * **The monitor is experimental in the package** (`watch_realized` in the package API) and its reason is a signal to look at what the window holds, not a
   statement that a code list was revised.
+* **A complementary check, kept outside this kit.** When nobody announces the revision, the labels that come back for
+  a finished batch can establish that the batch broke a 10 % error limit. CalibRoute's revision replay example runs
+  that check on both streams with a frozen score policy
+  ([example](https://github.com/Garyouki/calibroute/blob/main/examples/revision_replay/README.md),
+  [how to reproduce it](https://github.com/Garyouki/calibroute/blob/v0.8.0/examples/revision_replay/REPRODUCE.md)).
+  This kit is pinned to the versions the note used, so the example is linked rather than added here. The same check
+  on the answers `alarm.py` showed, and how its timing compares with the monitor's, is in
+  [issue #1](https://github.com/iyulab/gil-replication/issues/1).
 
 ## How fragile is the monitor, and does a sequential test do better?
 
