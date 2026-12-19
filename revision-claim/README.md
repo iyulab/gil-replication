@@ -120,7 +120,9 @@ uv run --no-project --isolated --with iyulab-gil==0.10.0 python carryover.py osh
 
 Arguments: `--slot` the decided attribute, `--boundary` the `form_version` value after the revision (`2018` for Chicago,
 `v3` for OSHA), `--before N` / `--after N` keep only the last N records before / the first N after the revision,
-`--arms` any of `N`, `C`. A quick check: `--after 3000` on Chicago takes a few minutes and reproduces the first
+`--arms` any of `N`, `C`, `--trace FILE` one JSON line per record after the revision (its position from the first
+record of the new edition, its id, and per arm `null` or `{"right": ..., "promise": ...}`; the table does not change,
+and the lines tallied into the buckets give it again). A quick check: `--after 3000` on Chicago takes a few minutes and reproduces the first
 bucket of each arm below (N: 356 answered, precision 0.975; C: 655 answered, precision 0.441). On a download made later
 than the data behind the tables the answered counts move by a record or two (357 and 656 on 2026-11-06) and the precisions
 stay; see "Portal data keeps changing" under Caveats. The portal moves, so for Chicago "reproduced" means: the same

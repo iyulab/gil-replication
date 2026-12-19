@@ -2,7 +2,7 @@
 """Carry memory over a code-list revision, or start it at the revision: two keepers, one stream.
 
     python carryover.py <stream.jsonl.gz> --slot <decided attribute> --boundary <form_version after the revision>
-                        [--before N] [--after N] [--arms N,C] [--out result.json]
+                        [--before N] [--after N] [--arms N,C] [--trace trace.jsonl] [--out result.json]
 
 Uses only the public `gil` package (iyulab-gil) and the standard library. The stream is the output of
 build_world.py: one JSON record per line, in settlement order, with a `form_version` side column.
@@ -23,6 +23,10 @@ only the records settled before it.
 For each bucket of records after the revision, per arm: answered, precision (share of answers that were right),
 promise (mean of what the answering layer promised for the thresholds in force) and delta = promise - precision,
 with a Wilson 95% interval.
+
+`--trace` writes one line per record after the revision, in stream order: its position (0 is the first record of the
+new edition), its id, and for each arm either null (no answer) or whether the answer was right and what the answering
+layer promised. Tallied into the buckets, the lines give the table again.
 """
 
 from __future__ import annotations
@@ -144,8 +148,9 @@ def split(rows: list[dict], boundary: str) -> tuple[list[dict], list[dict]]:
 
 
 class Arm:
-    def __init__(self, schema_text: str, slot: str, memory: list[dict]):
+    def __init__(self, name: str, schema_text: str, slot: str, memory: list[dict]):
         schema = gil.Schema.from_json(schema_text)
+        self.name = name
         self.slot = slot
         self.memory = memory
         # The keeper replays its own records; the decider only has to hold them, so it keeps no similar-record index.
@@ -165,7 +170,7 @@ class Arm:
         return thresholds(choice, self.slot), choice.get("decisions", [])
 
 
-def run(stream: Path, slot: str, boundary: str, before_n, after_n, arms: tuple[str, ...]) -> dict:
+def run(stream: Path, slot: str, boundary: str, before_n, after_n, arms: tuple[str, ...], trace: Path | None = None) -> dict:
     rows = load(stream, slot)
     before, after = split(rows, boundary)
     if before_n:
@@ -173,7 +178,7 @@ def run(stream: Path, slot: str, boundary: str, before_n, after_n, arms: tuple[s
     if after_n:
         after = after[:after_n]
     schema_text = schema_json(before + after, slot)
-    keep = {a: Arm(schema_text, slot, before if a == "C" else []) for a in arms}
+    keep = {a: Arm(a, schema_text, slot, before if a == "C" else []) for a in arms}
     out: dict = {
         "stream": stream.name,
         "boundary": boundary,
@@ -212,22 +217,27 @@ def run(stream: Path, slot: str, boundary: str, before_n, after_n, arms: tuple[s
         print(f"choice {k + 1}/{len(points)} at +{at}: {time.perf_counter() - t0:.1f} s", file=sys.stderr, flush=True)
 
     tally = {a: [[0, 0, 0.0, 0] for _ in BUCKETS] for a in arms}  # answered, correct, promise sum, lookups
+    out_trace = trace.open("w", encoding="utf-8") if trace else None
     for begin, end, th in segments:
         for i in range(begin, end):
             b = next(j for j, (lo, hi) in enumerate(BUCKETS) if i >= lo and (hi is None or i < hi))
             rid = str(after[i]["id"])
+            line: dict = {"at": i, "id": rid}
             for a in arms:
                 s = tally[a][b]
                 s[3] += 1
                 look = seen[a].get(rid)
-                if th[a] is None or look is None:
-                    continue
-                got = answer(look, th[a])
+                got = None if th[a] is None or look is None else answer(look, th[a])
+                line[a] = got and {"right": got[0], "promise": got[1]}
                 if got is None:
                     continue
                 s[0] += 1
                 s[1] += got[0]
                 s[2] += got[1]
+            if out_trace:
+                out_trace.write(json.dumps(line) + "\n")
+    if out_trace:
+        out_trace.close()
     out["arms"] = {}
     for a in arms:
         rows_out = []
@@ -295,6 +305,7 @@ def main() -> None:
     ap.add_argument("--after", type=int, help="keep only the first N records after the revision")
     ap.add_argument("--arms", default="N,C", help="comma-separated, from N and C (default N,C)")
     ap.add_argument("--target", type=float, default=0.9, help="the target precision (default 0.9)")
+    ap.add_argument("--trace", type=Path, help="write one JSON line per record after the revision")
     ap.add_argument("--out", type=Path, help="write the result as JSON")
     a = ap.parse_args()
     global TARGET
@@ -302,7 +313,7 @@ def main() -> None:
     arms = tuple(x for x in a.arms.split(",") if x in ("N", "C"))
     if not arms:
         raise SystemExit("--arms must name N and/or C")
-    result = run(a.stream, a.slot, a.boundary, a.before, a.after, arms)
+    result = run(a.stream, a.slot, a.boundary, a.before, a.after, arms, a.trace)
     if a.out:
         a.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print(table(result))
